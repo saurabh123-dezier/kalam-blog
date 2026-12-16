@@ -28,10 +28,6 @@
    ```
 2. Browser mein kholein: `http://127.0.0.1:5000`
 
-### Demo Account (Optional)
-- **Username:** `aarav` (ya `meera`, `kabir`)
-- **Password:** `kalam1234`
-
 ## Tests Chalayein
 
 ```powershell
