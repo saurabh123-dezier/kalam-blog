@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ code }} — {{ title }} | Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="empty-state" style="max-width:540px; margin:56px auto 0;">
+    <div style="font-size:2.4rem; font-weight:800; color:var(--text-soft); margin-bottom:6px;">{{ code }}</div>
+    <h1 style="margin:0 0 8px; font-size:1.5rem;">{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('blogs.index') }}" class="btn btn-primary btn-sm">Home Page par Jayein</a>
+  </div>
+</div>
+{% endblock %}

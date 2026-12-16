@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import render_avatar, verified_badge %}
+
+{% block title %}Main Managing Dashboard — Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Main Managing Dashboard</h1>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:0.94rem;">
+        Sabhi user accounts dekhein, accounts verify karein aur poore platform ki activity manage karein.
+      </p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_for('profile.dashboard') }}" class="btn btn-secondary">Mera Author Dashboard</a>
+      <a href="{{ url_for('blogs.write') }}" class="btn btn-primary">+ Naya Blog Likhein</a>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_users }}</div>
+      <div class="stat-label">Total Accounts ({{ stats.users_today }} aaj · {{ stats.users_last_7d }} pichle 7 din)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--info);">{{ stats.verified_users }}</div>
+      <div class="stat-label">Verified Accounts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--accent);">{{ stats.pending_users }}</div>
+      <div class="stat-label">Pending Verification ({{ stats.suspended_users }} Suspended)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_posts }}</div>
+      <div class="stat-label">{{ stats.published_posts }} Published · {{ stats.draft_posts }} Drafts · {{ stats.total_views }} Views</div>
+    </div>
+  </div>
+
+  <div class="admin-toolbar">
+    <div class="feed-tabs">
+      <a href="{{ url_for('admin.index', tab='users') }}" class="feed-tab {% if tab == 'users' %}active{% endif %}">Sabhi Accounts ({{ stats.total_users }})</a>
+      <a href="{{ url_for('admin.index', tab='posts') }}" class="feed-tab {% if tab == 'posts' %}active{% endif %}">Sabhi Blogs ({{ stats.total_posts }})</a>
+    </div>
+
+    <form action="{{ url_for('admin.index') }}" method="GET" style="display:flex; align-items:center; gap:8px; flex:1; max-width:420px;">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      {% if tab == 'users' %}
+        <input type="hidden" name="filter" value="{{ filter_status }}">
+      {% endif %}
+      <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        class="form-control"
+        style="padding:8px 12px;"
+        placeholder="{{ 'Name, @username ya email search karein...' if tab == 'users' else 'Blog title ya author search karein...' }}"
+      >
+      <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+      {% if q %}
+        <a href="{{ url_for('admin.index', tab=tab, filter=filter_status) }}" class="btn btn-ghost btn-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if tab == 'users' %}
+    <div class="category-strip" style="margin-top:14px;">
+      <a href="{{ url_for('admin.index', tab='users', filter='all', q=q) }}" class="chip {% if filter_status == 'all' %}active{% endif %}">Sabhi ({{ stats.total_users }})</a>
+      <a href="{{ url_for('admin.index', tab='users', filter='pending', q=q) }}" class="chip {% if filter_status == 'pending' %}active{% endif %}">Pending Verification ({{ stats.pending_users }})</a>
+      <a href="{{ url_for('admin.index', tab='users', filter='verified', q=q) }}" class="chip {% if filter_status == 'verified' %}active{% endif %}">Verified ({{ stats.verified_users }})</a>
+      <a href="{{ url_for('admin.index', tab='users', filter='admins', q=q) }}" class="chip {% if filter_status == 'admins' %}active{% endif %}">Admins ({{ stats.admin_users }})</a>
+      <a href="{{ url_for('admin.index', tab='users', filter='suspended', q=q) }}" class="chip {% if filter_status == 'suspended' %}active{% endif %}">Suspended ({{ stats.suspended_users }})</a>
+    </div>
+
+    {% if users %}
+      <div class="dashboard-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Account &amp; Email</th>
+              <th>Joined</th>
+              <th>Activity</th>
+              <th>Status</th>
+              <th style="text-align:right;">Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    {{ render_avatar(u.name, u.avatar_path) }}
+                    <div>
+                      <div style="font-weight:600; display:flex; align-items:center; gap:5px;">
+                        <a href="{{ url_for('profile.author_profile', username=u.username) }}" style="text-decoration:none;">{{ u.name }}</a>
+                        {{ verified_badge(u.is_verified, 14) }}
+                      </div>
+                      <div style="font-size:0.8rem; color:var(--text-soft);">
+                        @{{ u.username }} · {{ u.email }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td style="font-size:0.83rem; color:var(--text-soft); white-space:nowrap;">
+                  {{ u.created_at | format_date }}
+                </td>
+                <td style="font-size:0.83rem; color:var(--text-muted); white-space:nowrap;">
+                  <div>{{ u.published_count }} published · {{ u.draft_count }} drafts</div>
+                  <div style="font-size:0.78rem; color:var(--text-soft);">{{ u.followers_count }} followers · {{ u.total_views }} views</div>
+                </td>
+                <td>
+                  <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                    {% if u.is_verified %}
+                      <span class="badge-status badge-verified">Verified</span>
+                    {% else %}
+                      <span class="badge-status badge-pending">Pending</span>
+                    {% endif %}
+                    {% if u.is_admin %}
+                      <span class="badge-status badge-admin">Admin</span>
+                    {% endif %}
+                    {% if not u.is_active %}
+                      <span class="badge-status badge-suspended">Suspended</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="admin-actions">
+                    <form action="{{ url_for('admin.toggle_verify', user_id=u.id) }}" method="POST" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                      <button type="submit" class="btn btn-sm {{ 'btn-secondary' if u.is_verified else 'btn-primary' }}" style="padding:4px 9px;">
+                        {{ 'Unverify' if u.is_verified else 'Verify Karein' }}
+                      </button>
+                    </form>
+
+                    {% if u.id != current_user.id %}
+                      <form action="{{ url_for('admin.toggle_active', user_id=u.id) }}" method="POST" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                        <button type="submit" class="btn btn-ghost btn-sm" style="padding:4px 8px;">
+                          {{ 'Suspend' if u.is_active else 'Activate' }}
+                        </button>
+                      </form>
+
+                      <form action="{{ url_for('admin.toggle_admin', user_id=u.id) }}" method="POST" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                        <button type="submit" class="btn btn-ghost btn-sm" style="padding:4px 8px;">
+                          {{ 'Remove Admin' if u.is_admin else 'Make Admin' }}
+                        </button>
+                      </form>
+
+                      <form action="{{ url_for('admin.delete_user', user_id=u.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Kya aap sach mein @{{ u.username }} ka account aur unke sabhi blogs delete karna chahte hain?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                        <button type="submit" class="btn btn-danger btn-sm" style="padding:4px 8px;">Delete</button>
+                      </form>
+                    {% else %}
+                      <span style="font-size:0.78rem; color:var(--text-soft); padding:0 6px;">Aap (Admin)</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Koi matching account nahi mila</h3>
+        <p>Filter ya search query badalkar dubara dekhein.</p>
+        <a href="{{ url_for('admin.index', tab='users') }}" class="btn btn-secondary btn-sm">Sabhi Accounts Dikhein</a>
+      </div>
+    {% endif %}
+  {% else %}
+    {% if posts %}
+      <div class="dashboard-table-wrap" style="margin-top:16px;">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Blog Title</th>
+              <th>Author</th>
+              <th>Status</th>
+              <th>Stats</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for post in posts %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('blogs.read_post', slug=post.slug) }}" style="font-weight:600; display:block;">{{ post.title }}</a>
+                  <span style="font-size:0.79rem; color:var(--text-soft);">{{ post.category }} · {{ post.updated_at | format_date }}</span>
+                </td>
+                <td>
+                  <a href="{{ url_for('profile.author_profile', username=post.author_username) }}" class="post-author-link" style="font-size:0.86rem;">
+                    <span>{{ post.author_name }}</span>
+                    {{ verified_badge(post.author_verified, 13) }}
+                  </a>
+                  <div style="font-size:0.78rem; color:var(--text-soft);">@{{ post.author_username }}</div>
+                </td>
+                <td>
+                  <span class="badge-status {{ 'badge-published' if post.status == 'published' else 'badge-draft' }}">
+                    {{ 'Published' if post.status == 'published' else 'Draft' }}
+                  </span>
+                </td>
+                <td style="font-size:0.83rem; color:var(--text-muted); white-space:nowrap;">
+                  {{ post.views_count }} views · {{ post.likes_count }} likes · {{ post.comments_count }} comments
+                </td>
+                <td>
+                  <div class="admin-actions">
+                    <a href="{{ url_for('blogs.read_post', slug=post.slug) }}" class="btn btn-ghost btn-sm" style="padding:4px 8px;">Dekhein</a>
+                    <form action="{{ url_for('admin.toggle_post_status', post_id=post.id) }}" method="POST" style="margin:0;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                      <button type="submit" class="btn btn-secondary btn-sm" style="padding:4px 8px;">
+                        {{ 'Unpublish' if post.status == 'published' else 'Publish' }}
+                      </button>
+                    </form>
+                    <form action="{{ url_for('admin.delete_post', post_id=post.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Kya aap sach mein is blog ko delete karna chahte hain?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                      <button type="submit" class="btn btn-danger btn-sm" style="padding:4px 8px;">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Koi blog nahi mila</h3>
+        <p>Abhi platform par matching blogs available nahi hain.</p>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Blog Edit Karein' if post.id else 'Naya Blog Likhein' }} — Kalam{% endblock %}
+
+{% block content %}
+<form
+  id="editor-form"
+  action="{{ url_for('blogs.edit_post', post_id=post.id) if post.id else url_for('blogs.write') }}"
+  method="POST"
+  enctype="multipart/form-data"
+  data-post-id="{{ post.id or '' }}"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" id="cover-image-url" name="cover_image_url" value="{{ post.cover_image or '' }}">
+  <input type="hidden" id="remove-cover-input" name="remove_cover" value="0">
+  <textarea id="content-html-input" name="content_html" hidden>{{ post.content_html or '' }}</textarea>
+
+  <div class="editor-topbar">
+    <div class="editor-topbar-inner">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <a href="{{ url_for('profile.dashboard') }}" class="btn btn-ghost btn-sm">← Dashboard</a>
+        <div class="editor-status-pill">
+          <span class="status-dot {{ 'published' if post.status == 'published' else '' }}"></span>
+          <span>{{ 'Published' if post.status == 'published' else 'Draft' }}</span>
+          <span>·</span>
+          <span id="save-status-label">Ready</span>
+          <span>·</span>
+          <span id="editor-stats-label">0 shabd</span>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px;">
+        {% if post.id and post.slug %}
+          <a href="{{ url_for('blogs.read_post', slug=post.slug) }}" class="btn btn-ghost btn-sm">Preview</a>
+        {% endif %}
+        <button type="button" id="btn-save-draft" class="btn btn-secondary btn-sm">Draft Save Karein</button>
+        <button type="submit" name="action" value="publish" class="btn btn-primary btn-sm">
+          {{ 'Changes Update Karein' if post.status == 'published' else 'Publish Karein' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="editor-canvas">
+    <input type="file" id="cover-file-input" name="cover_file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <input type="file" id="inline-image-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+
+    <div id="cover-zone" class="cover-zone">
+      {% if post.cover_image %}
+        <div class="cover-preview-wrap">
+          <img src="{{ post.cover_image }}" alt="Blog cover preview">
+          <div class="cover-overlay-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="add-cover-btn">Badlein</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="remove-cover-btn">Hataein</button>
+          </div>
+        </div>
+      {% else %}
+        <button type="button" class="btn btn-secondary btn-sm" id="add-cover-btn">+ Cover Image Add Karein</button>
+      {% endif %}
+    </div>
+
+    <div class="editor-meta-strip">
+      <div>
+        <label for="category-input" class="sr-only">Category</label>
+        <select id="category-input" name="category" class="select-clean" style="width:100%;">
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if post.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="tags-input" class="sr-only">Tags</label>
+        <input
+          type="text"
+          id="tags-input"
+          name="tags"
+          value="{{ post.tags_str or '' }}"
+          class="form-control"
+          style="padding:8px 12px;"
+          placeholder="Tags comma se likhein (e.g. tech, python, kahani)"
+        >
+      </div>
+    </div>
+
+    <textarea
+      id="title-input"
+      name="title"
+      rows="1"
+      class="editor-title-input"
+      placeholder="Blog ka Title likhein..."
+      maxlength="160"
+    >{{ post.title or '' }}</textarea>
+
+    <textarea
+      id="subtitle-input"
+      name="subtitle"
+      rows="1"
+      class="editor-subtitle-input"
+      placeholder="Chhota subtitle ya summary add karein (optional)..."
+      maxlength="240"
+    >{{ post.subtitle or '' }}</textarea>
+
+    <div class="editor-toolbar" role="toolbar" aria-label="Blog formatting options">
+      <button type="button" class="tb-btn" data-cmd="h2" title="Heading 2 (Shortcut: ## + Space)">H2</button>
+      <button type="button" class="tb-btn" data-cmd="h3" title="Heading 3 (Shortcut: ### + Space)">H3</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+      <button type="button" class="tb-btn" data-cmd="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+      <button type="button" class="tb-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="blockquote" title="Quote (Shortcut: > + Space)">“Quote”</button>
+      <button type="button" class="tb-btn" data-cmd="code" title="Code Block">&lt;/&gt;</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bullet List (Shortcut: - + Space)">• List</button>
+      <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered List (Shortcut: 1. + Space)">1. List</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="link" title="Link Add Karein">Link</button>
+      <button type="button" class="tb-btn" data-cmd="image" title="Image Upload Karein">Image</button>
+      <button type="button" class="tb-btn" data-cmd="hr" title="Divider Line">―</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="undo" title="Undo">↶</button>
+      <button type="button" class="tb-btn" data-cmd="redo" title="Redo">↷</button>
+    </div>
+
+    <div
+      id="editor-body"
+      class="prose editor-body"
+      contenteditable="true"
+      data-placeholder="Apni kahani ya vichaar yahan likhna shuru karein... (Shortcuts: ## Heading, > Quote, - List, Ctrl+S Draft Save)"
+    >{{ post.content_html | safe }}</div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+{% endblock %}

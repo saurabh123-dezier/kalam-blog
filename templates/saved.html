@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import render_post_card %}
+
+{% block title %}Saved Blogs — Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Saved Blogs ({{ total }})</h1>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:0.94rem;">Woh sabhi blogs jinhe aapne baad mein padhne ke liye bookmark kiya hai.</p>
+    </div>
+    <a href="{{ url_for('blogs.index') }}" class="btn btn-secondary">Aur Blogs Explore Karein</a>
+  </div>
+
+  <div class="container-narrow" style="padding:22px 0 0; margin:0;">
+    {% if posts %}
+      <div class="post-list">
+        {% for post in posts %}
+          {{ render_post_card(post) }}
+        {% endfor %}
+      </div>
+
+      {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="Saved pages">
+          {% if page > 1 %}
+            <a href="{{ url_for('engagement.saved_posts', page=page-1) }}" class="btn btn-secondary btn-sm">← Pichle</a>
+          {% else %}<span></span>{% endif %}
+          <span style="font-size:0.86rem; color:var(--text-soft);">Page {{ page }} / {{ total_pages }}</span>
+          {% if page < total_pages %}
+            <a href="{{ url_for('engagement.saved_posts', page=page+1) }}" class="btn btn-secondary btn-sm">Agle →</a>
+          {% else %}<span></span>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>Aapki Saved List abhi khaali hai</h3>
+        <p>Kisi bhi blog ke bookmark icon par click karke use yahan save kar sakte hain.</p>
+        <a href="{{ url_for('blogs.index') }}" class="btn btn-primary btn-sm">Explore Blogs</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

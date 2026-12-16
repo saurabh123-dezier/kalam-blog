@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import render_avatar, verified_badge %}
+
+{% block title %}{{ post.title }} — Kalam{% endblock %}
+
+{% block top_progress %}
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
+{% endblock %}
+
+{% block content %}
+<article class="article-wrap">
+  {% if post.status == 'draft' %}
+    <div class="draft-banner">
+      <span>Ye ek Draft hai — abhi sirf aapko dikhayi de raha hai.</span>
+      <a href="{{ url_for('blogs.edit_post', post_id=post.id) }}" class="btn btn-primary btn-sm">Edit &amp; Publish Karein</a>
+    </div>
+  {% endif %}
+
+  <div class="article-kicker">
+    <a href="{{ url_for('blogs.index', category=post.category) }}" class="cat-badge">{{ post.category }}</a>
+    <span>·</span>
+    <span>{{ post.read_time_mins }} min padhne ka samay</span>
+    <span>·</span>
+    <span>{{ post.views_count }} views</span>
+    {% if post.published_at %}
+      <span>·</span>
+      <span>{{ post.published_at | format_date }}</span>
+    {% endif %}
+  </div>
+
+  <h1 class="article-title">{{ post.title }}</h1>
+
+  {% if post.subtitle %}
+    <p class="article-subtitle">{{ post.subtitle }}</p>
+  {% endif %}
+
+  <div class="article-author-bar">
+    <a href="{{ url_for('profile.author_profile', username=post.author_username) }}" class="article-author-info">
+      {{ render_avatar(post.author_name, post.author_avatar) }}
+      <div>
+        <div style="font-weight:700; font-size:0.95rem; display:flex; align-items:center; gap:5px;">
+          <span>{{ post.author_name }}</span>
+          {{ verified_badge(post.author_verified, 15) }}
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-soft);">
+          @{{ post.author_username }} · <span data-followers-for="{{ post.author_username }}">{{ post.author_followers }}</span> followers
+        </div>
+      </div>
+    </a>
+
+    <div style="display:flex; gap:8px; align-items:center;">
+      {% if is_author %}
+        <a href="{{ url_for('blogs.edit_post', post_id=post.id) }}" class="btn btn-secondary btn-sm">Edit Karein</a>
+      {% elif current_user %}
+        <button
+          type="button"
+          class="btn btn-sm {{ 'btn-secondary' if post.viewer_follows_author else 'btn-primary' }}"
+          data-action="follow"
+          data-username="{{ post.author_username }}"
+        >{{ 'Following' if post.viewer_follows_author else 'Follow Karein' }}</button>
+      {% else %}
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-secondary btn-sm">Follow Karein</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if post.cover_image %}
+    <figure class="article-cover">
+      <img src="{{ post.cover_image }}" alt="{{ post.title }}">
+    </figure>
+  {% endif %}
+
+  <div id="article-prose" class="prose">
+    {{ post.content_html | safe }}
+  </div>
+
+  {% if post.tags %}
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:32px;">
+      {% for t in post.tags %}
+        <a href="{{ url_for('blogs.index', tag=t) }}" class="tag-pill">#{{ t }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="article-engage-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button
+        type="button"
+        class="engage-btn {% if post.viewer_liked %}is-liked{% endif %}"
+        data-action="like"
+        data-post-id="{{ post.id }}"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span class="like-count">{{ post.likes_count }}</span>
+        <span>Likes</span>
+      </button>
+
+      <a href="#comments" class="engage-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="comments-count-val">{{ post.comments_count }}</span>
+        <span>Comments</span>
+      </a>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button
+        type="button"
+        class="engage-btn {% if post.viewer_bookmarked %}is-bookmarked{% endif %}"
+        data-action="bookmark"
+        data-post-id="{{ post.id }}"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="bm-label">{{ 'Saved' if post.viewer_bookmarked else 'Save Karein' }}</span>
+      </button>
+
+      <button type="button" class="engage-btn" data-action="copy-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span>Share</span>
+      </button>
+    </div>
+  </div>
+
+  <section class="author-bio-card" aria-label="Lekhak ke baare mein">
+    <div style="display:flex; gap:16px; align-items:flex-start;">
+      <a href="{{ url_for('profile.author_profile', username=post.author_username) }}">
+        {{ render_avatar(post.author_name, post.author_avatar, 'avatar-lg') }}
+      </a>
+      <div>
+        <div style="font-size:0.78rem; color:var(--text-soft); text-transform:uppercase; letter-spacing:0.04em;">Likha Hai</div>
+        <h3 style="margin:2px 0 4px; font-size:1.1rem; display:flex; align-items:center; gap:5px;">
+          <a href="{{ url_for('profile.author_profile', username=post.author_username) }}">{{ post.author_name }}</a>
+          {{ verified_badge(post.author_verified, 15) }}
+        </h3>
+        <p style="margin:0; font-size:0.9rem; color:var(--text-muted);">
+          {{ post.author_bio or 'Kalam par naye vichaar aur kahaniyan share kar rahe hain.' }}
+        </p>
+      </div>
+    </div>
+    {% if not is_author and current_user %}
+      <button
+        type="button"
+        class="btn btn-sm {{ 'btn-secondary' if post.viewer_follows_author else 'btn-primary' }}"
+        data-action="follow"
+        data-username="{{ post.author_username }}"
+      >{{ 'Following' if post.viewer_follows_author else 'Follow Karein' }}</button>
+    {% endif %}
+  </section>
+
+  {% if post.status == 'published' %}
+    <section id="comments" class="comments-section">
+      <h2>Comments (<span class="comments-count-val">{{ post.comments_count }}</span>)</h2>
+
+      {% if current_user %}
+        <form id="comment-form" class="comment-form-card" data-post-id="{{ post.id }}" action="{{ url_for('engagement.add_comment', post_id=post.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" id="comment-parent-id" name="parent_id" value="">
+
+          <div id="reply-banner" style="display:none; align-items:center; justify-content:space-between; background:var(--surface-subtle); padding:6px 10px; border-radius:6px; margin-bottom:8px; font-size:0.83rem;">
+            <span><strong id="reply-target-name"></strong> ko reply kar rahe hain</span>
+            <button type="button" id="cancel-reply-btn" class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+
+          <textarea
+            id="comment-body"
+            name="body"
+            class="comment-textarea"
+            placeholder="Apna vichaar ya feedback yahan likhein..."
+            maxlength="2000"
+            required
+          ></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button type="submit" class="btn btn-primary btn-sm">Comment Post Karein</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="comment-form-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <span style="color:var(--text-muted); font-size:0.93rem;">Comment karne ke liye apna account banayein ya login karein.</span>
+          <div style="display:flex; gap:8px;">
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-secondary btn-sm">Login</a>
+            <a href="{{ url_for('auth.register', next=request.path) }}" class="btn btn-primary btn-sm">Account Banayein</a>
+          </div>
+        </div>
+      {% endif %}
+
+      <div id="comment-list" class="comment-list">
+        {% if comments %}
+          {% for c in comments %}
+            <div class="comment-item" data-comment-id="{{ c.id }}">
+              <div class="comment-head">
+                <a href="{{ url_for('profile.author_profile', username=c.author_username) }}" class="post-author-link">
+                  {{ render_avatar(c.author_name, c.author_avatar, 'avatar-sm') }}
+                  <span>{{ c.author_name }}</span>
+                  {{ verified_badge(c.author_verified, 13) }}
+                  <span style="font-weight:400; color:var(--text-soft);">@{{ c.author_username }}</span>
+                </a>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-size:0.78rem; color:var(--text-soft);">{{ c.created_at | format_date }}</span>
+                  {% if current_user %}
+                    <button type="button" class="btn btn-ghost btn-sm" data-reply-id="{{ c.id }}" data-reply-name="{{ c.author_name }}">Reply</button>
+                  {% endif %}
+                  {% if current_user and (current_user.id == c.user_id or is_author) %}
+                    <button type="button" class="btn btn-danger btn-sm" data-delete-comment="{{ c.id }}">Delete</button>
+                  {% endif %}
+                </div>
+              </div>
+              <p class="comment-body">{{ c.body }}</p>
+
+              {% if c.replies %}
+                <div class="comment-replies">
+                  {% for r in c.replies %}
+                    <div class="comment-item" data-comment-id="{{ r.id }}">
+                      <div class="comment-head">
+                        <a href="{{ url_for('profile.author_profile', username=r.author_username) }}" class="post-author-link">
+                          {{ render_avatar(r.author_name, r.author_avatar, 'avatar-sm') }}
+                          <span>{{ r.author_name }}</span>
+                          {{ verified_badge(r.author_verified, 13) }}
+                          <span style="font-weight:400; color:var(--text-soft);">@{{ r.author_username }}</span>
+                        </a>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <span style="font-size:0.78rem; color:var(--text-soft);">{{ r.created_at | format_date }}</span>
+                          {% if current_user and (current_user.id == r.user_id or is_author) %}
+                            <button type="button" class="btn btn-danger btn-sm" data-delete-comment="{{ r.id }}">Delete</button>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <p class="comment-body">{{ r.body }}</p>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="comment-replies" style="display:none;"></div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p id="comments-empty" style="color:var(--text-soft); font-size:0.92rem;">Abhi tak koi comment nahi hai — pehla comment aap likh sakte hain!</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+</article>
+{% endblock %}

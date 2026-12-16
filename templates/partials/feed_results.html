@@ -1,0 +1,54 @@
+{% from 'partials/macros.html' import render_post_card %}
+
+{% if q or category or tag or feed == 'following' %}
+  <div class="active-filter-banner">
+    <span>
+      <strong>{{ total }}</strong> {{ 'blog mila' if total == 1 else 'blogs mile' }}
+      {% if feed == 'following' %} · Following Feed{% endif %}
+      {% if category %} · Category: <strong>{{ category }}</strong>{% endif %}
+      {% if tag %} · Tag: <strong>#{{ tag }}</strong>{% endif %}
+      {% if q %} · Search: "<strong>{{ q }}</strong>"{% endif %}
+    </span>
+    <a href="{{ url_for('blogs.index') }}" class="btn btn-ghost btn-sm">Sab Filters Hataein</a>
+  </div>
+{% endif %}
+
+{% if posts %}
+  <div class="post-list">
+    {% for post in posts %}
+      {{ render_post_card(post) }}
+    {% endfor %}
+  </div>
+
+  {% if total_pages > 1 %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page > 1 %}
+        <a href="{{ url_for('blogs.index', q=q, category=category, tag=tag, sort=sort, feed=feed, page=page-1) }}" class="btn btn-secondary btn-sm">← Pichle Blogs</a>
+      {% else %}
+        <span></span>
+      {% endif %}
+      <span style="font-size:0.86rem; color:var(--text-soft);">Page {{ page }} / {{ total_pages }}</span>
+      {% if page < total_pages %}
+        <a href="{{ url_for('blogs.index', q=q, category=category, tag=tag, sort=sort, feed=feed, page=page+1) }}" class="btn btn-secondary btn-sm">Agle Blogs →</a>
+      {% else %}
+        <span></span>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state">
+    {% if feed == 'following' %}
+      <h3>Abhi aapne kisi author ko follow nahi kiya</h3>
+      <p>Explore feed mein jaakar pasandida lekhakon ko follow karein, phir unke naye blogs yahan dikhenge.</p>
+      <a href="{{ url_for('blogs.index') }}" class="btn btn-primary btn-sm">Explore Blogs Dekhein</a>
+    {% else %}
+      <h3>Koi matching blog nahi mila</h3>
+      <p>Koi aur keyword try karein ya khud is topic par apna pehla blog likhein!</p>
+      {% if current_user %}
+        <a href="{{ url_for('blogs.write') }}" class="btn btn-primary btn-sm">Naya Blog Likhein</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Account Banayein</a>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endif %}

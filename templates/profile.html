@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import render_avatar, render_post_card, verified_badge %}
+
+{% block title %}{{ author.name }} (@{{ author.username }}) — Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section class="profile-hero">
+    <div class="profile-identity">
+      {{ render_avatar(author.name, author.avatar_path, 'avatar-xl') }}
+      <div>
+        <h1 style="margin:0; font-size:1.85rem; letter-spacing:-0.025em; display:flex; align-items:center; gap:8px;">
+          <span>{{ author.name }}</span>
+          {{ verified_badge(author.is_verified, 20) }}
+        </h1>
+        <div style="color:var(--text-soft); font-size:0.93rem;">@{{ author.username }} · Kalam par {{ author.created_at | format_date }} se</div>
+        {% if author.bio %}
+          <p style="margin:10px 0 0; max-width:560px; color:var(--text-muted);">{{ author.bio }}</p>
+        {% endif %}
+
+        <div class="profile-stats-row">
+          <span><strong>{{ total_posts }}</strong> Published Blogs</span>
+          <span><strong data-followers-for="{{ author.username }}">{{ stats.followers_count }}</strong> Followers</span>
+          <span><strong>{{ stats.following_count }}</strong> Following</span>
+          <span><strong>{{ stats.total_likes }}</strong> Total Likes</span>
+        </div>
+
+        {% if author.website_url or author.twitter_handle or author.github_handle %}
+          <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:0.86rem;">
+            {% if author.website_url %}
+              <a href="{{ author.website_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">Website</a>
+            {% endif %}
+            {% if author.twitter_handle %}
+              <a href="https://x.com/{{ author.twitter_handle }}" target="_blank" rel="noopener noreferrer" style="color:var(--text-muted);">X / @{{ author.twitter_handle }}</a>
+            {% endif %}
+            {% if author.github_handle %}
+              <a href="https://github.com/{{ author.github_handle }}" target="_blank" rel="noopener noreferrer" style="color:var(--text-muted);">GitHub / {{ author.github_handle }}</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div>
+      {% if current_user and current_user.id == author.id %}
+        <a href="{{ url_for('profile.settings') }}" class="btn btn-secondary">Profile Edit Karein</a>
+      {% elif current_user %}
+        <button
+          type="button"
+          class="btn {{ 'btn-secondary' if is_following else 'btn-primary' }}"
+          data-action="follow"
+          data-username="{{ author.username }}"
+        >{{ 'Following' if is_following else 'Follow Karein' }}</button>
+      {% else %}
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary">Follow Karein</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="container-narrow" style="padding:26px 0 0; margin:0;">
+    <h2 style="font-size:1.15rem; margin:0 0 12px;">Published Blogs ({{ total_posts }})</h2>
+    {% if posts %}
+      <div class="post-list">
+        {% for post in posts %}
+          {{ render_post_card(post) }}
+        {% endfor %}
+      </div>
+
+      {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="Profile pages">
+          {% if page > 1 %}
+            <a href="{{ url_for('profile.author_profile', username=author.username, page=page-1) }}" class="btn btn-secondary btn-sm">← Pichle</a>
+          {% else %}<span></span>{% endif %}
+          <span style="font-size:0.86rem; color:var(--text-soft);">Page {{ page }} / {{ total_pages }}</span>
+          {% if page < total_pages %}
+            <a href="{{ url_for('profile.author_profile', username=author.username, page=page+1) }}" class="btn btn-secondary btn-sm">Agle →</a>
+          {% else %}<span></span>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>Abhi koi published blog nahi hai</h3>
+        <p>{{ author.name }} ne abhi tak koi public blog publish nahi kiya hai.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

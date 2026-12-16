@@ -1,0 +1,92 @@
+{% macro verified_badge(is_verified, size=14) %}
+  {% if is_verified %}
+    <span class="verified-badge" title="Verified Account" aria-label="Verified Account">
+      <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.39 1.98 3.06-.35.97 2.93 2.75 1.4-.52 3.04L22 13.7l-1.92 2.43.39 3.06-2.92.99-1.36 2.77-3.04-.49L10.4 23l-2.43-1.92-3.06.39-.99-2.92-2.77-1.36.49-3.04L1 11.4l1.92-2.43-.39-3.06 2.92-.99L6.81 2.15l3.04.49L12 2zm-1.2 13.4l5.6-5.6-1.4-1.4-4.2 4.2-2.1-2.1-1.4 1.4 3.5 3.5z"/>
+      </svg>
+    </span>
+  {% endif %}
+{% endmacro %}
+
+{% macro render_avatar(name, avatar_path, size_class='') %}
+  {% if avatar_path %}
+    <img src="{{ avatar_path }}" alt="{{ name }}" class="avatar {{ size_class }}">
+  {% else %}
+    <span class="avatar {{ size_class }}">{{ name | initials }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro render_post_card(post) %}
+  <article class="post-card">
+    <div>
+      <div class="post-meta-top">
+        <a href="{{ url_for('profile.author_profile', username=post.author_username) }}" class="post-author-link">
+          {{ render_avatar(post.author_name, post.author_avatar, 'avatar-sm') }}
+          <span>{{ post.author_name }}</span>
+          {{ verified_badge(post.author_verified) }}
+        </a>
+        <span>·</span>
+        <span>{{ post.published_at | format_date }}</span>
+        <a href="{{ url_for('blogs.index', category=post.category) }}" class="cat-badge">{{ post.category }}</a>
+      </div>
+
+      <h2 class="post-title">
+        <a href="{{ url_for('blogs.read_post', slug=post.slug) }}">{{ post.title }}</a>
+      </h2>
+
+      {% if post.excerpt %}
+        <p class="post-excerpt">{{ post.excerpt }}</p>
+      {% endif %}
+
+      <div class="post-footer">
+        <div class="post-tags-inline">
+          <span style="font-size:0.81rem; color:var(--text-soft);">{{ post.read_time_mins }} min read</span>
+          {% for tag in post.tags[:3] %}
+            <a href="{{ url_for('blogs.index', tag=tag) }}" class="tag-pill">#{{ tag }}</a>
+          {% endfor %}
+        </div>
+
+        <div class="post-actions-inline">
+          <button
+            type="button"
+            class="engage-btn {% if post.viewer_liked %}is-liked{% endif %}"
+            data-action="like"
+            data-post-id="{{ post.id }}"
+            aria-label="Like karein"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span class="like-count">{{ post.likes_count }}</span>
+          </button>
+
+          <a href="{{ url_for('blogs.read_post', slug=post.slug) }}#comments" class="engage-btn" aria-label="Comments dekhein">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>{{ post.comments_count }}</span>
+          </a>
+
+          <button
+            type="button"
+            class="engage-btn {% if post.viewer_bookmarked %}is-bookmarked{% endif %}"
+            data-action="bookmark"
+            data-post-id="{{ post.id }}"
+            aria-label="Save karein"
+            title="Saved Blogs mein rakhein"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {% if post.cover_image %}
+      <a href="{{ url_for('blogs.read_post', slug=post.slug) }}" aria-label="{{ post.title }}">
+        <img src="{{ post.cover_image }}" alt="{{ post.title }}" class="post-thumb">
+      </a>
+    {% endif %}
+  </article>
+{% endmacro %}

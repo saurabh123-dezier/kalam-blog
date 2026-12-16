@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Account Banayein — Kalam{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>Apna Account Banayein</h1>
+    <p class="auth-sub">Kuch hi seconds mein sign up karein aur bina kisi rukawat ke apna pehla blog publish karein.</p>
+
+    <form action="{{ url_for('auth.register') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div class="form-group">
+        <label for="reg-name" class="form-label">Poora Naam</label>
+        <input
+          type="text"
+          id="reg-name"
+          name="name"
+          value="{{ form.name }}"
+          class="form-control"
+          placeholder="e.g. Riya Verma"
+          minlength="2"
+          maxlength="60"
+          required
+          autofocus
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="reg-username" class="form-label">Username</label>
+        <input
+          type="text"
+          id="reg-username"
+          name="username"
+          value="{{ form.username }}"
+          class="form-control"
+          placeholder="e.g. riya_writes"
+          pattern="[a-z0-9_]{3,24}"
+          required
+        >
+        <div class="form-hint">Sirf chhote letters (a-z), numbers (0-9) aur '_' (3-24 characters).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-email" class="form-label">Email Address</label>
+        <input
+          type="email"
+          id="reg-email"
+          name="email"
+          value="{{ form.email }}"
+          class="form-control"
+          placeholder="you@example.com"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="reg-password" class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input
+            type="password"
+            id="reg-password"
+            name="password"
+            class="form-control"
+            style="padding-right:84px;"
+            placeholder="Kam se kam 6 characters"
+            minlength="6"
+            required
+          >
+          <button type="button" class="pw-toggle">Dekhein</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="reg-confirm" class="form-label">Password Confirm Karein</label>
+        <input
+          type="password"
+          id="reg-confirm"
+          name="confirm_password"
+          class="form-control"
+          placeholder="Wahi password dubara likhein"
+          minlength="6"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Account Banayein aur Likhein</button>
+    </form>
+
+    <p style="margin:20px 0 0; text-align:center; font-size:0.9rem; color:var(--text-muted);">
+      Pehle se account bana hai?
+      <a href="{{ url_for('auth.login', next=next_url) }}" style="color:var(--text); font-weight:600; text-decoration:underline;">Login Karein</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

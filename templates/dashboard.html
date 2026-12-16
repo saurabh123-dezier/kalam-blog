@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Mera Dashboard — Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h1>Namaste, {{ current_user.name }}</h1>
+        {% if current_user.is_verified %}
+          <span class="badge-status badge-verified">Verified Account</span>
+        {% else %}
+          <span class="badge-status badge-pending">Verification Pending</span>
+        {% endif %}
+      </div>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:0.94rem;">Apne sabhi blogs, drafts aur reader engagement ek jagah manage karein.</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.index') }}" class="btn btn-secondary">Main Managing Dashboard</a>
+      {% endif %}
+      <a href="{{ url_for('profile.settings') }}" class="btn btn-secondary">Profile Settings</a>
+      <a href="{{ url_for('blogs.write') }}" class="btn btn-primary">+ Naya Blog Likhein</a>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.published_count }}</div>
+      <div class="stat-label">Published Blogs ({{ stats.draft_count }} Drafts)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_views }}</div>
+      <div class="stat-label">Total Views</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_likes }}</div>
+      <div class="stat-label">Total Likes ({{ stats.total_comments }} Comments)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.followers_count }}</div>
+      <div class="stat-label">Followers</div>
+    </div>
+  </div>
+
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div class="feed-tabs">
+      <a href="{{ url_for('profile.dashboard', status='all') }}" class="feed-tab {% if status_filter == 'all' %}active{% endif %}">Sabhi ({{ stats.total_posts }})</a>
+      <a href="{{ url_for('profile.dashboard', status='published') }}" class="feed-tab {% if status_filter == 'published' %}active{% endif %}">Published ({{ stats.published_count }})</a>
+      <a href="{{ url_for('profile.dashboard', status='draft') }}" class="feed-tab {% if status_filter == 'draft' %}active{% endif %}">Drafts ({{ stats.draft_count }})</a>
+    </div>
+  </div>
+
+  {% if posts %}
+    <div class="dashboard-table-wrap">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th style="min-width:220px;">Blog Title</th>
+            <th>Status</th>
+            <th>Engagement</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for post in posts %}
+            <tr>
+              <td>
+                <a href="{{ url_for('blogs.edit_post', post_id=post.id) }}" style="font-weight:600; display:block;">{{ post.title }}</a>
+                <span style="font-size:0.79rem; color:var(--text-soft);">
+                  {{ post.category }} · {{ post.read_time_mins }} min read · {{ post.updated_at | format_date }}
+                </span>
+              </td>
+              <td>
+                <span class="badge-status {{ 'badge-published' if post.status == 'published' else 'badge-draft' }}">
+                  {{ 'Published' if post.status == 'published' else 'Draft' }}
+                </span>
+              </td>
+              <td style="font-size:0.83rem; color:var(--text-muted); white-space:nowrap;">
+                <div>{{ post.views_count }} views · {{ post.likes_count }} likes</div>
+                <div style="font-size:0.78rem; color:var(--text-soft);">{{ post.comments_count }} comments</div>
+              </td>
+              <td>
+                <div style="display:flex; justify-content:flex-end; gap:4px; flex-wrap:nowrap;">
+                  <a href="{{ url_for('blogs.read_post', slug=post.slug) }}" class="btn btn-ghost btn-sm" style="padding:4px 8px;">Dekhein</a>
+                  <a href="{{ url_for('blogs.edit_post', post_id=post.id) }}" class="btn btn-secondary btn-sm" style="padding:4px 8px;">Edit</a>
+                  <form action="{{ url_for('blogs.toggle_status', post_id=post.id) }}" method="POST" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-ghost btn-sm" style="padding:4px 8px;">
+                      {{ 'Unpublish' if post.status == 'published' else 'Publish' }}
+                    </button>
+                  </form>
+                  <form action="{{ url_for('blogs.delete_post', post_id=post.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Kya aap sach mein is blog ko hamesha ke liye delete karna chahte hain?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-danger btn-sm" style="padding:4px 8px;">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>Yahan abhi koi blog nahi hai</h3>
+      <p>Apna pehla vichaar ya kahani likhna shuru karein!</p>
+      <a href="{{ url_for('blogs.write') }}" class="btn btn-primary btn-sm">Naya Blog Likhein</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

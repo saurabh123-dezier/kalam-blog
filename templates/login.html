@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Login Karein — Kalam{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>Wapas Swagat Hai</h1>
+    <p class="auth-sub">Apne account mein login karke naye blogs likhein, draft edit karein aur comments karein.</p>
+
+    <form id="login-form" action="{{ url_for('auth.login') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div class="form-group">
+        <label for="identifier" class="form-label">Email ya Username</label>
+        <input
+          type="text"
+          id="identifier"
+          name="identifier"
+          value="{{ identifier }}"
+          class="form-control"
+          placeholder="e.g. aarav ya aarav@example.com"
+          required
+          autofocus
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="login-password" class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            class="form-control"
+            style="padding-right:84px;"
+            placeholder="Apna password likhein"
+            required
+          >
+          <button type="button" class="pw-toggle">Dekhein</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="remember" name="remember" checked>
+        <label for="remember" style="font-size:0.87rem; color:var(--text-muted); cursor:pointer;">Mujhe logged in rakhein</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Login Karein</button>
+    </form>
+
+    <div class="demo-box">
+      <span>Demo try karna hai? <strong>aarav</strong> / <strong>kalam1234</strong></span>
+      <button type="button" id="fill-demo-btn" class="btn btn-secondary btn-sm">Fill Karein</button>
+    </div>
+
+    <p style="margin:20px 0 0; text-align:center; font-size:0.9rem; color:var(--text-muted);">
+      Abhi account nahi hai?
+      <a href="{{ url_for('auth.register', next=next_url) }}" style="color:var(--text); font-weight:600; text-decoration:underline;">Naya Account Banayein</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("fill-demo-btn")?.addEventListener("click", () => {
+    const idEl = document.getElementById("identifier");
+    const pwEl = document.getElementById("login-password");
+    if (idEl && pwEl) {
+      idEl.value = "aarav";
+      pwEl.value = "kalam1234";
+    }
+  });
+</script>
+{% endblock %}

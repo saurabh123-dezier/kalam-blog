@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import render_avatar %}
+
+{% block title %}Profile Settings — Kalam{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Profile Settings</h1>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:0.94rem;">Apni pehchan, bio, avatar photo aur password manage karein.</p>
+    </div>
+    <a href="{{ url_for('profile.author_profile', username=current_user.username) }}" class="btn btn-secondary">Mera Public Profile Dekhein</a>
+  </div>
+
+  <div class="settings-grid">
+    <div class="card">
+      <h2>Profile Jaankari</h2>
+      <form action="{{ url_for('profile.settings') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="form_type" value="profile">
+        <input type="hidden" id="remove-avatar-flag" name="remove_avatar" value="0">
+
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+          <div id="avatar-preview-box">
+            {{ render_avatar(current_user.name, current_user.avatar_path, 'avatar-lg') }}
+          </div>
+          <div>
+            <label for="avatar-input" class="btn btn-secondary btn-sm" style="cursor:pointer;">Photo Badlein</label>
+            <input type="file" id="avatar-input" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            {% if current_user.avatar_path %}
+              <button type="button" id="remove-avatar-btn" class="btn btn-ghost btn-sm">Photo Hataein</button>
+            {% endif %}
+            <div class="form-hint">PNG, JPG ya WEBP (max 5 MB).</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="set-name" class="form-label">Poora Naam</label>
+          <input type="text" id="set-name" name="name" value="{{ current_user.name }}" class="form-control" minlength="2" maxlength="60" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" value="@{{ current_user.username }}" class="form-control" disabled style="opacity:0.7;">
+        </div>
+
+        <div class="form-group">
+          <label for="set-bio" class="form-label">Bio (Apne baare mein)</label>
+          <textarea id="set-bio" name="bio" rows="3" maxlength="320" class="form-control" placeholder="Aap kya likhte hain aur aapke shauk kya hain...">{{ current_user.bio }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="set-web" class="form-label">Website / Portfolio URL</label>
+          <input type="text" id="set-web" name="website_url" value="{{ current_user.website_url }}" class="form-control" placeholder="https://example.com">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="set-twitter" class="form-label">X (Twitter) Handle</label>
+            <input type="text" id="set-twitter" name="twitter_handle" value="{{ current_user.twitter_handle }}" class="form-control" placeholder="@username">
+          </div>
+          <div class="form-group">
+            <label for="set-github" class="form-label">GitHub Username</label>
+            <input type="text" id="set-github" name="github_handle" value="{{ current_user.github_handle }}" class="form-control" placeholder="username">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Changes Save Karein</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Password Badlein</h2>
+      <form action="{{ url_for('profile.settings') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="form_type" value="password">
+
+        <div class="form-group">
+          <label for="cur-pw" class="form-label">Maujooda (Current) Password</label>
+          <input type="password" id="cur-pw" name="current_password" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="new-pw" class="form-label">Naya Password</label>
+          <input type="password" id="new-pw" name="new_password" class="form-control" minlength="6" required>
+        </div>
+
+        <div class="form-group">
+          <label for="conf-pw" class="form-label">Naya Password Confirm Karein</label>
+          <input type="password" id="conf-pw" name="confirm_password" class="form-control" minlength="6" required>
+        </div>
+
+        <button type="submit" class="btn btn-secondary">Password Update Karein</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const avInput = document.getElementById("avatar-input");
+  const avBox = document.getElementById("avatar-preview-box");
+  const rmFlag = document.getElementById("remove-avatar-flag");
+  avInput?.addEventListener("change", () => {
+    const file = avInput.files?.[0];
+    if (!file || !avBox) return;
+    if (rmFlag) rmFlag.value = "0";
+    const url = URL.createObjectURL(file);
+    avBox.innerHTML = `<img src="${url}" alt="Avatar preview" class="avatar avatar-lg">`;
+  });
+  document.getElementById("remove-avatar-btn")?.addEventListener("click", () => {
+    if (rmFlag) rmFlag.value = "1";
+    if (avInput) avInput.value = "";
+    if (avBox) avBox.innerHTML = `<span class="avatar avatar-lg">{{ current_user.name | initials }}</span>`;
+  });
+</script>
+{% endblock %}
