@@ -3,7 +3,7 @@ services:
     name: kalam-blog
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    startCommand: gunicorn kalam.wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

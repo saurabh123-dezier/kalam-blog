@@ -1,4 +1,4 @@
-"""Application factory and server entrypoint for Kalam."""
+"""Application factory and WSGI entrypoint for Kalam."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def avatar_initials(name: str | None) -> str:
 
 def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     """Construct and configure the Kalam Flask application."""
-    root_dir = Path(__file__).resolve().parent
+    root_dir = Path(__file__).resolve().parent.parent
     app = Flask(
         __name__,
         template_folder=str(root_dir / "templates"),

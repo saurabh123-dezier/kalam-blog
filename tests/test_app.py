@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from app import create_app
+from kalam.wsgi import create_app
 from kalam.db import get_db
 
 
@@ -544,10 +544,10 @@ def test_health_endpoint_postgres_sql_translator_and_vercel_entrypoint(monkeypat
     assert row[1] == "desire"
     assert dict(row) == {"id": 7, "username": "desire"}
 
-    # Root entrypoint & static assets served from public/static
-    import app as root_entry
+    # Vercel entrypoint & static assets served from public/static
+    import api.index as vercel_entry
 
-    assert root_entry.app is not None
+    assert vercel_entry.app is not None
     css_resp = app.test_client().get("/static/css/main.css")
     assert css_resp.status_code == 200
     assert b"--bg:" in css_resp.data

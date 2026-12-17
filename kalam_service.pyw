@@ -48,7 +48,7 @@ def main() -> None:
     PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
     try:
         from waitress import serve
-        from app import app
+        from kalam.wsgi import app
 
         print(f"Kalam standalone server start ho raha hai -> http://{HOST}:{PORT}")
         serve(app, host=HOST, port=PORT, threads=8)
