@@ -54,7 +54,8 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app = Flask(
         __name__,
         template_folder=str(root_dir / "templates"),
-        static_folder=str(root_dir / "static"),
+        static_folder=str(root_dir / "public" / "static"),
+        static_url_path="/static",
     )
 
     instance_dir = DEFAULT_INSTANCE_DIR

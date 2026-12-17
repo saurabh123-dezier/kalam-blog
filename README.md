@@ -29,7 +29,7 @@
 
 ## Cloud Deploy Kaise Karein (GitHub se Live)
 
-### 1. Vercel par Deploy (`vercel.json` + `api/index.py` ready)
+### 1. Vercel par Deploy (`vercel.json` + `app.py` + `public/static/` ready)
 1. Code ko GitHub par push karein.
 2. [Vercel](https://vercel.com) par **Add New Project** -> apna GitHub repo import karein.
 3. **Environment Variables** mein set karein:
@@ -47,5 +47,6 @@
 ## Tests Chalayein
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -v
 ```

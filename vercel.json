@@ -1,9 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
+  "functions": {
+    "app.py": {
+      "maxDuration": 30,
+      "includeFiles": "{kalam/**,templates/**}",
+      "excludeFiles": "{tests/**,public/**}"
     }
-  ]
+  }
 }

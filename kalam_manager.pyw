@@ -100,7 +100,7 @@ class KalamManagerApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Kalam — Server Manager")
-        ico_path = BASE_DIR / "static" / "icons" / "kalam.ico"
+        ico_path = BASE_DIR / "public" / "static" / "icons" / "kalam.ico"
         if ico_path.exists():
             try:
                 self.root.iconbitmap(str(ico_path))
