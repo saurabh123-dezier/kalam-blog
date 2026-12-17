@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import os
 from pathlib import Path
 from typing import Any
 
 from flask import Flask, g, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from kalam.config import DEFAULT_INSTANCE_DIR, MAX_UPLOAD_BYTES, get_or_create_secret_key
+from kalam.config import (
+    DEFAULT_INSTANCE_DIR,
+    MAX_UPLOAD_BYTES,
+    get_database_url,
+    get_or_create_secret_key,
+    is_serverless_env,
+)
 from kalam.db import get_db, init_db
 from kalam.routes.admin import admin_bp
 from kalam.routes.auth import auth_bp
@@ -19,15 +27,17 @@ from kalam.security import get_csrf_token, load_current_user, validate_csrf
 from kalam.seed import seed_initial_data
 
 
-def format_hindi_date(raw_dt: str | None) -> str:
-    """Format SQLite UTC timestamp into a clean human-readable date label."""
+def format_hindi_date(raw_dt: str | datetime | None) -> str:
+    """Format UTC timestamp string or datetime into a clean human-readable date label."""
     if not raw_dt:
         return ""
+    if isinstance(raw_dt, datetime):
+        return raw_dt.strftime("%d %b %Y")
     try:
-        dt = datetime.strptime(raw_dt[:19], "%Y-%m-%d %H:%M:%S")
+        dt = datetime.strptime(str(raw_dt)[:19], "%Y-%m-%d %H:%M:%S")
         return dt.strftime("%d %b %Y")
     except ValueError:
-        return raw_dt
+        return str(raw_dt)
 
 
 def avatar_initials(name: str | None) -> str:
@@ -57,26 +67,46 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         if test_config and "SECRET_KEY" in test_config
         else ("test-secret-key" if is_testing else get_or_create_secret_key(instance_dir))
     )
+    use_secure_cookie = bool(
+        not is_testing
+        and (
+            is_serverless_env()
+            or os.environ.get("RENDER")
+            or os.environ.get("KALAM_SECURE_COOKIES") == "1"
+        )
+    )
 
     app.config.from_mapping(
         SECRET_KEY=secret_key,
+        DATABASE_URL="" if is_testing else get_database_url(),
         DATABASE_PATH=str(instance_dir / "kalam.db"),
         UPLOAD_FOLDER=str(instance_dir / "uploads"),
         MAX_CONTENT_LENGTH=MAX_UPLOAD_BYTES + 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=use_secure_cookie,
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         SEED_DATA=True,
     )
     if test_config:
         app.config.update(test_config)
 
-    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
+
+    try:
+        Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
 
     init_db(app)
     if app.config.get("SEED_DATA", True):
         with app.app_context():
             seed_initial_data()
+
+    @app.route("/health")
+    def health_check():
+        """Lightweight health check endpoint for cloud platforms."""
+        return {"status": "ok"}, 200
 
     app.before_request(load_current_user)
     app.before_request(validate_csrf)

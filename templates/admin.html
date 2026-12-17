@@ -18,6 +18,12 @@
     </div>
   </div>
 
+  {% if ephemeral_db %}
+    <div class="alert alert-info" style="margin-top:16px;">
+      <span><strong>Serverless Demo Mode:</strong> Abhi temporary `/tmp` SQLite chal raha hai. Permanent accounts aur blogs save rakhne ke liye deployment settings mein <code>DATABASE_URL</code> (PostgreSQL — Neon / Supabase) aur <code>KALAM_SECRET_KEY</code> set karein.</span>
+    </div>
+  {% endif %}
+
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-value">{{ stats.total_users }}</div>

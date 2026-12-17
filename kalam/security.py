@@ -75,7 +75,7 @@ def _filter_link_attrs(tag: str, name: str, value: str) -> bool:
     if tag == "img":
         if name == "src":
             clean_val = value.strip()
-            if clean_val.startswith("/uploads/"):
+            if clean_val.startswith(("/media/", "/uploads/")):
                 return True
             parsed = urlparse(clean_val)
             return parsed.scheme in ("http", "https")
@@ -315,20 +315,23 @@ def save_uploaded_image(
             has_alpha = img.mode in ("RGBA", "LA") or (
                 img.mode == "P" and "transparency" in img.info
             )
-            upload_root = Path(current_app.config["UPLOAD_FOLDER"])
-            target_dir = upload_root / subdir
-            target_dir.mkdir(parents=True, exist_ok=True)
-
+            out_buf = io.BytesIO()
             if has_alpha:
-                out_name = f"{uuid.uuid4().hex}.png"
-                img.convert("RGBA").save(target_dir / out_name, format="PNG", optimize=True)
+                media_id = f"{uuid.uuid4().hex}.png"
+                content_type = "image/png"
+                img.convert("RGBA").save(out_buf, format="PNG", optimize=True)
             else:
-                out_name = f"{uuid.uuid4().hex}.jpg"
-                img.convert("RGB").save(
-                    target_dir / out_name, format="JPEG", quality=86, optimize=True
-                )
+                media_id = f"{uuid.uuid4().hex}.jpg"
+                content_type = "image/jpeg"
+                img.convert("RGB").save(out_buf, format="JPEG", quality=86, optimize=True)
 
-            return f"/uploads/{subdir}/{out_name}"
+            db = get_db()
+            db.execute(
+                "INSERT INTO media (id, content_type, data) VALUES (?, ?, ?)",
+                (media_id, content_type, out_buf.getvalue()),
+            )
+            db.commit()
+            return f"/media/{media_id}"
     except ValueError:
         raise
     except (UnidentifiedImageError, OSError) as exc:

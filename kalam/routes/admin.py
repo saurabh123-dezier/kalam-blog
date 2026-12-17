@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
     g,
     jsonify,
@@ -16,6 +18,7 @@ from flask import (
     url_for,
 )
 
+from kalam.config import is_serverless_env
 from kalam.db import get_db
 from kalam.queries import safe_next_url
 from kalam.security import admin_required, is_json_request, login_required
@@ -25,6 +28,9 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 def _fetch_platform_stats() -> dict[str, int]:
     """Return aggregate user signup, verification, and content metrics."""
+    now_utc = datetime.now(timezone.utc)
+    today_prefix = f"{now_utc.strftime('%Y-%m-%d')}%"
+    seven_days_ago = (now_utc - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
     row = get_db().execute(
         """
         SELECT
@@ -33,14 +39,15 @@ def _fetch_platform_stats() -> dict[str, int]:
             (SELECT COUNT(*) FROM users WHERE is_verified = 0) AS pending_users,
             (SELECT COUNT(*) FROM users WHERE is_active = 0) AS suspended_users,
             (SELECT COUNT(*) FROM users WHERE is_admin = 1) AS admin_users,
-            (SELECT COUNT(*) FROM users WHERE date(created_at) = date('now')) AS users_today,
-            (SELECT COUNT(*) FROM users WHERE created_at >= datetime('now', '-7 days')) AS users_last_7d,
+            (SELECT COUNT(*) FROM users WHERE created_at LIKE ?) AS users_today,
+            (SELECT COUNT(*) FROM users WHERE created_at >= ?) AS users_last_7d,
             (SELECT COUNT(*) FROM posts) AS total_posts,
             (SELECT COUNT(*) FROM posts WHERE status = 'published') AS published_posts,
             (SELECT COUNT(*) FROM posts WHERE status = 'draft') AS draft_posts,
             (SELECT COALESCE(SUM(views_count), 0) FROM posts) AS total_views,
             (SELECT COUNT(*) FROM comments) AS total_comments
-        """
+        """,
+        (today_prefix, seven_days_ago),
     ).fetchone()
     return dict(row)
 
@@ -93,8 +100,8 @@ def index():
             clauses.append("u.is_active = 0")
 
         if q:
-            like = f"%{q}%"
-            clauses.append("(u.name LIKE ? OR u.username LIKE ? OR u.email LIKE ?)")
+            like = f"%{q.lower()}%"
+            clauses.append("(LOWER(u.name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ?)")
             params.extend([like, like, like])
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -118,8 +125,8 @@ def index():
         clauses = []
         params = []
         if q:
-            like = f"%{q}%"
-            clauses.append("(p.title LIKE ? OR u.name LIKE ? OR u.username LIKE ?)")
+            like = f"%{q.lower()}%"
+            clauses.append("(LOWER(p.title) LIKE ? OR LOWER(u.name) LIKE ? OR LOWER(u.username) LIKE ?)")
             params.extend([like, like, like])
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = db.execute(
@@ -139,6 +146,9 @@ def index():
         ).fetchall()
         posts = [dict(r) for r in rows]
 
+    ephemeral_db = bool(
+        is_serverless_env() and not current_app.config.get("DATABASE_URL")
+    )
     return render_template(
         "admin.html",
         stats=stats,
@@ -147,6 +157,7 @@ def index():
         filter_status=filter_status,
         users=users,
         posts=posts,
+        ephemeral_db=ephemeral_db,
     )
 
 

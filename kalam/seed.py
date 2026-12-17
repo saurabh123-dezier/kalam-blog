@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from flask import current_app
+
 from kalam.db import get_db
 from kalam.security import (
     estimate_read_time,
@@ -14,6 +16,8 @@ from kalam.security import (
 def seed_initial_data() -> None:
     """Populate initial authors, posts, tags, likes, comments, and follows if DB is empty."""
     db = get_db()
+    if current_app.config.get("DATABASE_URL"):
+        db.execute("SELECT pg_advisory_xact_lock(948271)")
     existing_users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if existing_users > 0:
         return

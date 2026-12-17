@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#191918">
   <title>{% block title %}Kalam — Apne Vichaar, Apni Kahani{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/kalam-icon-192.png') }}">
   <script>
     (() => {
       const saved = localStorage.getItem("kalam-theme");

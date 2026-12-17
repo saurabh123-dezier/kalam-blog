@@ -90,11 +90,11 @@ def query_published_posts(
 
     clean_q = (q or "").strip()
     if clean_q:
-        like_term = f"%{clean_q}%"
+        like_term = f"%{clean_q.lower()}%"
         clauses.append(
-            "(p.title LIKE ? OR p.subtitle LIKE ? OR p.content_text LIKE ? "
-            "OR u.name LIKE ? OR u.username LIKE ? OR EXISTS ("
-            "SELECT 1 FROM post_tags pt_s WHERE pt_s.post_id = p.id AND pt_s.tag LIKE ?))"
+            "(LOWER(p.title) LIKE ? OR LOWER(p.subtitle) LIKE ? OR LOWER(p.content_text) LIKE ? "
+            "OR LOWER(u.name) LIKE ? OR LOWER(u.username) LIKE ? OR EXISTS ("
+            "SELECT 1 FROM post_tags pt_s WHERE pt_s.post_id = p.id AND LOWER(pt_s.tag) LIKE ?))"
         )
         where_params.extend([like_term, like_term, like_term, like_term, like_term, like_term])
 

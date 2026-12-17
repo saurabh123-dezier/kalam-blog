@@ -7,6 +7,7 @@ from typing import Any
 
 from flask import (
     Blueprint,
+    Response,
     abort,
     current_app,
     flash,
@@ -183,7 +184,7 @@ def _save_post(existing_post: dict[str, Any] | None = None):
     cover_image = existing_post["cover_image"] if existing_post else ""
     if payload["remove_cover"]:
         cover_image = ""
-    elif payload["cover_image_url"].startswith("/uploads/covers/"):
+    elif payload["cover_image_url"].startswith(("/media/", "/uploads/covers/")):
         cover_image = payload["cover_image_url"]
 
     uploaded_cover = request.files.get("cover_file")
@@ -435,9 +436,22 @@ def upload_image():
     return jsonify({"url": public_url}), 201
 
 
+@blogs_bp.route("/media/<media_id>")
+def serve_media(media_id: str):
+    """Serve validated user-uploaded images stored in the database."""
+    row = get_db().execute(
+        "SELECT content_type, data FROM media WHERE id = ?", (media_id,)
+    ).fetchone()
+    if row is None:
+        abort(404)
+    resp = Response(bytes(row["data"]), mimetype=row["content_type"])
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
 @blogs_bp.route("/uploads/<subdir>/<path:filename>")
 def serve_upload(subdir: str, filename: str):
-    """Serve validated user-uploaded images from the instance uploads folder."""
+    """Serve legacy local user-uploaded images if present."""
     if subdir not in ALLOWED_UPLOAD_SUBDIRS:
         abort(404)
     target_dir = Path(current_app.config["UPLOAD_FOLDER"]) / subdir

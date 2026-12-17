@@ -1,0 +1,23 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local Runtime Data, Secrets & Logs
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+.secret_key
+.env
+.env.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vercel/

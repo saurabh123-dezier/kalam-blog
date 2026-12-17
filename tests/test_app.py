@@ -252,7 +252,7 @@ def test_image_upload_validation_and_serving(client):
     )
     assert good_up.status_code == 201
     img_url = good_up.get_json()["url"]
-    assert img_url.startswith("/uploads/covers/")
+    assert img_url.startswith("/media/")
 
     served = client.get(img_url)
     assert served.status_code == 200
@@ -491,3 +491,60 @@ def test_legacy_db_migration_adds_admin_and_verification_columns(tmp_path: Path)
         assert row["is_verified"] == 0
         assert row["is_active"] == 1
         assert row["verified_at"] is None
+
+
+def test_health_endpoint_postgres_sql_translator_and_vercel_entrypoint(monkeypatch, tmp_path: Path):
+    from kalam.config import get_default_instance_dir
+    from kalam.db import DbRow, translate_sql_for_postgres
+
+    # Health endpoint check
+    app = create_app(
+        {
+            "TESTING": True,
+            "INSTANCE_DIR": str(tmp_path),
+            "DATABASE_PATH": str(tmp_path / "health.db"),
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "SECRET_KEY": "health-secret",
+            "SEED_DATA": False,
+        }
+    )
+    resp = app.test_client().get("/health")
+    assert resp.status_code == 200
+    assert resp.get_json() == {"status": "ok"}
+
+    # Serverless /tmp fallback check
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("KALAM_INSTANCE_DIR", raising=False)
+    serverless_dir = get_default_instance_dir()
+    assert "kalam_instance" in str(serverless_dir)
+
+    # Postgres SQL translator & DbRow check
+    pg_sql, ret_id = translate_sql_for_postgres(
+        "INSERT INTO posts (author_id, title) VALUES (?, ?) /* '?' */"
+    )
+    assert ret_id is True
+    assert "%s" in pg_sql
+    assert pg_sql.endswith("RETURNING id")
+
+    ign_sql, ret_ign = translate_sql_for_postgres(
+        "INSERT OR IGNORE INTO post_tags (post_id, tag) VALUES (?, ?)"
+    )
+    assert ret_ign is False
+    assert "ON CONFLICT DO NOTHING" in ign_sql
+
+    upd_sql, _ = translate_sql_for_postgres(
+        "UPDATE posts SET updated_at = datetime('now') WHERE title = 'what?' AND id = ?"
+    )
+    assert "'what?'" in upd_sql
+    assert "CURRENT_TIMESTAMP" in upd_sql
+    assert upd_sql.endswith("AND id = %s")
+
+    row = DbRow(["id", "username"], (7, "desire"))
+    assert row["id"] == 7
+    assert row[1] == "desire"
+    assert dict(row) == {"id": 7, "username": "desire"}
+
+    # Vercel entrypoint module import check
+    import api.index as vercel_entry
+
+    assert vercel_entry.app is not None
